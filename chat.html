@@ -394,8 +394,9 @@ async function go(val) {
       askMMS(); break;
 
     case 'MMS':
-      { // 선택지 구분자 '·' (m+ 안의 '+'와 충돌 방지)
-        const tk = val.split(/\s*[·,\s]\s*/).filter(Boolean);
+      { // 버튼 복수선택(__DONE__) 또는 직접 입력("M m+ 술", "m+,술" 등)
+        const tk = val === '__DONE__' ? [...selectedMMS] : val.split(/\s*[·,\s]\s*/).filter(Boolean);
+        if (val === '__DONE__') { user(tk.length ? tk.join('·') : '없음'); setQR([]); }
         entry.mBig    = tk.includes('M');
         entry.mSmall  = tk.includes('m');
         entry.mPlus   = tk.includes('m+');
@@ -513,9 +514,29 @@ function askWorkType() {
   setQR(types, false, true);
   step = 'WORKTYPE';
 }
+let selectedMMS = new Set();
 function askMMS() {
-  bot('M / m / m+ / 술 체크해줘');
-  setQR(['없음','M','m','m+','술','M·술','m·술','m+·술']);
+  selectedMMS = new Set();
+  bot('M / m / m+ / 술 체크해줘 (복수 선택 후 완료)');
+  const wrap = document.getElementById('qrWrap');
+  wrap.innerHTML = '';
+  const none = document.createElement('button');
+  none.className = 'qr'; none.textContent = '없음';
+  none.onclick = () => { selectedMMS = new Set(); go('__DONE__'); };
+  wrap.appendChild(none);
+  ['M','m','m+','술'].forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'qr'; b.textContent = o;
+    b.onclick = () => {
+      if (selectedMMS.has(o)) { selectedMMS.delete(o); b.classList.remove('on'); }
+      else { selectedMMS.add(o); b.classList.add('on'); }
+    };
+    wrap.appendChild(b);
+  });
+  const done = document.createElement('button');
+  done.className = 'qr done-btn'; done.textContent = '✓ 완료';
+  done.onclick = () => go('__DONE__');
+  wrap.appendChild(done);
   step = 'MMS';
 }
 function askFast() {

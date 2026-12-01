@@ -1126,12 +1126,14 @@
         </div>
       </div>
       <div class="form-group" style="margin-bottom:14px">
-        <label>M / m / 술</label>
+        <label>M / m / m+ / 술</label>
         <div style="display:flex;gap:10px;margin-top:6px">
           <div id="condMBig" onclick="this.classList.toggle('selected');autoSaveCondition()"
             class="supp-chip" style="font-size:15px;font-weight:700;letter-spacing:1px;min-width:52px;text-align:center">M</div>
           <div id="condMSmall" onclick="this.classList.toggle('selected');autoSaveCondition()"
             class="supp-chip" style="font-size:15px;font-weight:700;letter-spacing:1px;min-width:52px;text-align:center">m</div>
+          <div id="condMPlus" onclick="this.classList.toggle('selected');autoSaveCondition()"
+            class="supp-chip" style="font-size:15px;font-weight:700;letter-spacing:1px;min-width:52px;text-align:center">m+</div>
           <div id="condAlcohol" onclick="this.classList.toggle('selected');autoSaveCondition()"
             class="supp-chip" style="font-size:15px;font-weight:700;letter-spacing:1px;min-width:52px;text-align:center">🍺</div>
         </div>
@@ -1182,7 +1184,7 @@
     <div class="card-title">컨디션 기록</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>날짜</th><th>점수</th><th>M/m/술</th><th>근무</th><th>운동</th><th>태그</th><th>메모</th><th></th></tr></thead>
+        <thead><tr><th>날짜</th><th>점수</th><th>M/m/m+/술</th><th>근무</th><th>운동</th><th>태그</th><th>메모</th><th></th></tr></thead>
         <tbody id="condTable"></tbody>
       </table>
       <div class="empty-state" id="condEmpty">매일 컨디션을 기록해보세요 📊</div>
@@ -1423,7 +1425,7 @@
       <div class="chart-box"><canvas id="analysisDist"></canvas></div>
     </div>
     <div class="card">
-      <div class="card-title">M / m → 컨디션 관계</div>
+      <div class="card-title">M / m / m+ → 컨디션 관계</div>
       <div class="chart-box"><canvas id="analysisMChart"></canvas></div>
     </div>
   </div>
@@ -1784,7 +1786,7 @@ function renderHomePeriodChart() {
   const isDaily = homePeriod === 'week' || homePeriod === 'month' || homePeriod === 'quarter';
 
   let labels = [], dateNums = [], condData = [], sleepData = [], runData = [];
-  let fastData = [], alcoholData = [], eyeData = [], maskData = [], mBigData = [], mSmallData = [], exerciseData = [];
+  let fastData = [], alcoholData = [], eyeData = [], maskData = [], mBigData = [], mSmallData = [], mPlusData = [], exerciseData = [];
   let dateSets = []; // for aggregated periods (year only)
   let periodTitle = '';
 
@@ -1805,6 +1807,7 @@ function renderHomePeriodChart() {
       maskData.push(!!(skinMap[ds]?.mask));
       mBigData.push(!!(condMap[ds]?.mBig));
       mSmallData.push(!!(condMap[ds]?.mSmall));
+      mPlusData.push(!!(condMap[ds]?.mPlus));
       exerciseData.push((condMap[ds]?.exercises||[]).length > 0 || (parseFloat(runMap[ds]?.dist)||0) > 0);
     }
     periodTitle = `${now.getFullYear()}년 ${now.getMonth()+1}월 이번주`;
@@ -1826,6 +1829,7 @@ function renderHomePeriodChart() {
       maskData.push(!!(skinMap[ds]?.mask));
       mBigData.push(!!(condMap[ds]?.mBig));
       mSmallData.push(!!(condMap[ds]?.mSmall));
+      mPlusData.push(!!(condMap[ds]?.mPlus));
       exerciseData.push((condMap[ds]?.exercises||[]).length > 0 || (parseFloat(runMap[ds]?.dist)||0) > 0);
     }
     periodTitle = `${y}년 ${m+1}월`;
@@ -1848,6 +1852,7 @@ function renderHomePeriodChart() {
       maskData.push(!!(skinMap[ds]?.mask));
       mBigData.push(!!(condMap[ds]?.mBig));
       mSmallData.push(!!(condMap[ds]?.mSmall));
+      mPlusData.push(!!(condMap[ds]?.mPlus));
       exerciseData.push((condMap[ds]?.exercises||[]).length > 0 || (parseFloat(runMap[ds]?.dist)||0) > 0);
       cur.setDate(cur.getDate() + 1);
     }
@@ -1874,6 +1879,7 @@ function renderHomePeriodChart() {
       maskData.push(mDates.filter(d => skinMap[d]?.mask).length);
       mBigData.push(mDates.filter(d => condMap[d]?.mBig).length);
       mSmallData.push(mDates.filter(d => condMap[d]?.mSmall).length);
+      mPlusData.push(mDates.filter(d => condMap[d]?.mPlus).length);
       exerciseData.push(mDates.filter(d => (condMap[d]?.exercises||[]).length > 0 || (parseFloat(runMap[d]?.dist)||0) > 0).length);
     }
     periodTitle = `${y}년`;
@@ -1915,7 +1921,8 @@ function renderHomePeriodChart() {
       { icon: '🧴', label: '마스크', data: maskData,                    color: '#5ed8a4' },
       { icon: 'M',  label: '',       data: mBigData,                    color: '#f7706a' },
       { icon: 'm',  label: '',       data: mSmallData,                  color: '#f7a06a' },
-    ].filter(e => ['M','m'].includes(e.icon) ? true : e.data.some(Boolean));
+      { icon: 'm+', label: '',       data: mPlusData,                   color: '#f7c26a' },
+    ].filter(e => ['M','m','m+'].includes(e.icon) ? true : e.data.some(Boolean));
 
     if (events.length > 0) {
       const colW = dotSize + gap;
@@ -1980,6 +1987,7 @@ function renderHomePeriodChart() {
       { icon: '🧴', label: '마스크팩',count: cnt(maskData),    color: '#5ed8a4' },
       { icon: 'M',  label: 'M',       count: cnt(mBigData),    color: '#f7706a' },
       { icon: 'm',  label: 'm',       count: cnt(mSmallData),  color: '#f7a06a' },
+      { icon: 'm+', label: 'm+',      count: cnt(mPlusData),   color: '#f7c26a' },
     ].filter(e => e.count > 0);
 
     if (totals.length > 0) {
@@ -3564,10 +3572,11 @@ function autoSaveCondition() {
   const memo = document.getElementById('condMemo').value;
   const mBig = document.getElementById('condMBig').classList.contains('selected');
   const mSmall = document.getElementById('condMSmall').classList.contains('selected');
+  const mPlus = document.getElementById('condMPlus').classList.contains('selected');
   const alcohol = document.getElementById('condAlcohol').classList.contains('selected');
   const data = DB.get('conditions');
   const existing = data.findIndex(c => c.date === date);
-  const record = { id: existing >= 0 ? data[existing].id : Date.now(), date, score, tags, memo, mBig, mSmall, alcohol, workType: selectedWorkType, exercises: [...selectedExercises] };
+  const record = { id: existing >= 0 ? data[existing].id : Date.now(), date, score, tags, memo, mBig, mSmall, mPlus, alcohol, workType: selectedWorkType, exercises: [...selectedExercises] };
   if (existing >= 0) data[existing] = record; else data.push(record);
   DB.set('conditions', data);
   // 저장 표시
@@ -3612,6 +3621,7 @@ function selectCondDate(dateStr) {
     document.getElementById('condMemo').value = rec.memo || '';
     document.getElementById('condMBig').classList.toggle('selected', !!rec.mBig);
     document.getElementById('condMSmall').classList.toggle('selected', !!rec.mSmall);
+    document.getElementById('condMPlus').classList.toggle('selected', !!rec.mPlus);
     document.getElementById('condAlcohol').classList.toggle('selected', !!rec.alcohol);
     const tagChips = document.querySelectorAll('#condTags .supp-chip');
     tagChips.forEach(chip => {
@@ -3622,6 +3632,7 @@ function selectCondDate(dateStr) {
     document.getElementById('condMemo').value = '';
     document.getElementById('condMBig').classList.remove('selected');
     document.getElementById('condMSmall').classList.remove('selected');
+    document.getElementById('condMPlus').classList.remove('selected');
     document.getElementById('condAlcohol').classList.remove('selected');
     document.querySelectorAll('#condTags .supp-chip').forEach(e => e.classList.remove('selected'));
   }
@@ -3650,6 +3661,7 @@ function selectCondDate(dateStr) {
         ${(rec.exercises||[]).map(e=>`<span class="cal-detail-badge" style="background:rgba(94,216,164,0.15);color:var(--accent2)">🏋️ ${e}</span>`).join('')}
         ${rec.mBig    ? `<span class="cal-detail-badge yes">M</span>` : ''}
         ${rec.mSmall  ? `<span class="cal-detail-badge yes">m</span>` : ''}
+        ${rec.mPlus   ? `<span class="cal-detail-badge yes">m+</span>` : ''}
         ${rec.alcohol ? `<span class="cal-detail-badge red">🍺 음주</span>` : ''}
         ${(rec.tags||[]).map(t=>`<span class="cal-detail-badge yes">${t}</span>`).join('')}
       </div>
@@ -3726,8 +3738,9 @@ function renderCondTable() {
       <td style="white-space:nowrap">
         ${r.mBig ? `<span style="font-weight:700;color:var(--accent);font-size:14px">M</span>` : ''}
         ${r.mSmall ? `<span style="font-weight:700;color:var(--accent2);font-size:14px;margin-left:${r.mBig?'6px':'0'}">m</span>` : ''}
-        ${r.alcohol ? `<span style="font-size:14px;margin-left:${(r.mBig||r.mSmall)?'6px':'0'}">🍺</span>` : ''}
-        ${!r.mBig && !r.mSmall && !r.alcohol ? `<span style="color:var(--text-muted);font-size:12px">-</span>` : ''}
+        ${r.mPlus ? `<span style="font-weight:700;color:#f7a06a;font-size:14px;margin-left:${(r.mBig||r.mSmall)?'6px':'0'}">m+</span>` : ''}
+        ${r.alcohol ? `<span style="font-size:14px;margin-left:${(r.mBig||r.mSmall||r.mPlus)?'6px':'0'}">🍺</span>` : ''}
+        ${!r.mBig && !r.mSmall && !r.mPlus && !r.alcohol ? `<span style="color:var(--text-muted);font-size:12px">-</span>` : ''}
       </td>
       <td style="font-size:12px;color:var(--text-muted)">${r.workType || '오프'}</td>
       <td style="font-size:12px">${(r.exercises||[]).map(e=>`<span class="tag" style="background:rgba(94,216,164,0.15);border:1px solid rgba(94,216,164,0.3);color:var(--accent2);margin:1px">${e}</span>`).join('') || '<span style="color:var(--text-muted)">-</span>'}</td>
@@ -4335,6 +4348,7 @@ function renderAnalysis() {
     sleep: d => sleepMap[d]?.score != null && sleepMap[d].score >= 75,
     M:     d => !!(condMap[d]?.mBig),
     m:     d => !!(condMap[d]?.mSmall),
+    mPlus: d => !!(condMap[d]?.mPlus),
     night: d => condMap[d]?.workType === '나이트',
     rain:  d => (WX_CACHE[d]?.precip ?? 0) >= 1,
   };
@@ -4367,6 +4381,7 @@ function renderAnalysis() {
 { key:'night',label:'🌃 나이트근무',  col:'#818cf8', desc:'근무형태 = 나이트' },
     { key:'M',    label:'M',             col:'#7c6af7',  desc:'' },
     { key:'m',    label:'m',             col:'#f7c26a',  desc:'' },
+    { key:'mPlus',label:'m+',            col:'#f7a06a',  desc:'' },
     { key:'rain', label:'🌧 비(1mm+)',   col:'#60a5fa',  desc:'강수량 1mm 이상 (동탄 여울동)' },
   ];
 
@@ -4630,14 +4645,14 @@ function renderAnalysis() {
   });
 
   // ── M/m 비교 차트
-  const mGroups = {'M+m':[],'M만':[],'m만':[],'없음':[]};
-  conds.forEach(c => { const k = c.mBig&&c.mSmall?'M+m':c.mBig?'M만':c.mSmall?'m만':'없음'; mGroups[k].push(c.score); });
+  const mGroups = {'M+m':[],'M만':[],'m만':[],'m+':[],'없음':[]};
+  conds.forEach(c => { const k = c.mBig&&c.mSmall?'M+m':c.mBig?'M만':c.mSmall?'m만':c.mPlus?'m+':'없음'; mGroups[k].push(c.score); });
   if (analysisCharts.m) analysisCharts.m.destroy();
   analysisCharts.m = new Chart(document.getElementById('analysisMChart').getContext('2d'), {
     type:'bar', data:{
       labels: Object.keys(mGroups).map((k,i) => `${k} (${mGroups[k].length}일)`),
       datasets:[{ data: Object.keys(mGroups).map(k=>mGroups[k].length?mean2(mGroups[k]).toFixed(2):0),
-        backgroundColor:['#7c6af7','#a78bfa','#5ed8a4','rgba(113,113,122,0.4)'], borderRadius:6 }]
+        backgroundColor:['#7c6af7','#a78bfa','#5ed8a4','#f7a06a','rgba(113,113,122,0.4)'], borderRadius:6 }]
     },
     options:{ ...chartOpts(0,5), plugins:{ legend:{ display:false } } }
   });

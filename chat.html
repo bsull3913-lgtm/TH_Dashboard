@@ -238,7 +238,7 @@ function newEntry(d) {
   return {
     date: d || today(),
     score: null, workType: null,
-    mBig: false, mSmall: false, alcohol: false,
+    mBig: false, mSmall: false, mPlus: false, alcohol: false,
     fasted: false,
     eyePain: false, eyeDrop: false, eyePainLevel: 0,
     supps: [],
@@ -260,13 +260,13 @@ function checkExisting(d) {
   const missing = [];
 
   if (cond) {
-    const mms = [cond.mBig?'M':'', cond.mSmall?'m':'', cond.alcohol?'술':''].filter(Boolean).join('+') || '없음';
+    const mms = [cond.mBig?'M':'', cond.mSmall?'m':'', cond.mPlus?'m+':'', cond.alcohol?'술':''].filter(Boolean).join('·') || '없음';
     const wt = cond.workType ? `  근무: ${cond.workType}` : '';
     const ex = (cond.exercises||[]).length ? `  운동: ${cond.exercises.join(', ')}` : '';
-    filled.push(`💪 컨디션: ${cond.score ?? '-'}점  M/m/술: ${mms}${wt}${ex}`);
+    filled.push(`💪 컨디션: ${cond.score ?? '-'}점  M/m/m+/술: ${mms}${wt}${ex}`);
     entry.score = cond.score ?? null;
     entry.workType = cond.workType || null;
-    entry.mBig = cond.mBig; entry.mSmall = cond.mSmall; entry.alcohol = cond.alcohol;
+    entry.mBig = cond.mBig; entry.mSmall = cond.mSmall; entry.mPlus = !!cond.mPlus; entry.alcohol = cond.alcohol;
     entry.exercises = cond.exercises || [];
     if (entry.exercises.length) {
       /* 운동 이미 기록됨 — EXERCISE 스킵 */
@@ -394,9 +394,13 @@ async function go(val) {
       askMMS(); break;
 
     case 'MMS':
-      entry.mBig    = val.includes('M') && !val.startsWith('m');
-      entry.mSmall  = val.startsWith('m') || val.includes('+m');
-      entry.alcohol = val.includes('술');
+      { // 선택지 구분자 '·' (m+ 안의 '+'와 충돌 방지)
+        const tk = val.split(/\s*[·,\s]\s*/).filter(Boolean);
+        entry.mBig    = tk.includes('M');
+        entry.mSmall  = tk.includes('m');
+        entry.mPlus   = tk.includes('m+');
+        entry.alcohol = tk.includes('술');
+      }
       nextStep(); break;
 
     case 'EXERCISE':
@@ -510,8 +514,8 @@ function askWorkType() {
   step = 'WORKTYPE';
 }
 function askMMS() {
-  bot('M / m / 술 체크해줘');
-  setQR(['없음','M','m','술','M+술','m+술']);
+  bot('M / m / m+ / 술 체크해줘');
+  setQR(['없음','M','m','m+','술','M·술','m·술','m+·술']);
   step = 'MMS';
 }
 function askFast() {
@@ -631,12 +635,12 @@ function askSkinEvening() {
 }
 
 function showConfirm() {
-  const mms = [entry.mBig?'M':'', entry.mSmall?'m':'', entry.alcohol?'술':''].filter(Boolean).join('+') || '없음';
+  const mms = [entry.mBig?'M':'', entry.mSmall?'m':'', entry.mPlus?'m+':'', entry.alcohol?'술':''].filter(Boolean).join('·') || '없음';
   const wt = entry.workType || '미입력';
   const ec = entry.eveningCare && entry.eveningCare.length ? entry.eveningCare.join(', ') : '없음';
   bot([
     `📅 ${entry.date}`,
-    `💪 컨디션: ${entry.score ?? '-'}점  근무: ${wt}  M/m/술: ${mms}`,
+    `💪 컨디션: ${entry.score ?? '-'}점  근무: ${wt}  M/m/m+/술: ${mms}`,
     `🏋️ 운동: ${entry.exercises && entry.exercises.length ? entry.exercises.join(', ') : '없음'}`,
     `🌙 단식: ${entry.fasted ? 'O' : 'X'}`,
     `👁 눈 통증: ${entry.eyePain ? `O(강도${entry.eyePainLevel})` : 'X'}  전날안약:${entry.eyeDrop?'O':'X'}`,
@@ -658,7 +662,7 @@ async function saveEntry() {
   const cr = {
     id: ci>=0?conds[ci].id:ts, date:d,
     score: entry.score, workType: entry.workType,
-    mBig: entry.mBig, mSmall: entry.mSmall, alcohol: entry.alcohol,
+    mBig: entry.mBig, mSmall: entry.mSmall, mPlus: entry.mPlus, alcohol: entry.alcohol,
     exercises: entry.exercises || [],
     tags: [], memo: ''
   };
